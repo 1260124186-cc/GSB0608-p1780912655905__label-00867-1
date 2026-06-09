@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手势粒子控制系统</title>
+    <!-- 预加载关键资源 -->
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="dns-prefetch" href="https://unpkg.com">
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/controls.css">
+    <link rel="stylesheet" href="css/toast.css">
+</head>
+<body>
+    <!-- 加载遮罩 -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p class="loading-text">正在初始化...</p>
+        </div>
+    </div>
+
+    <!-- 主容器 -->
+    <div id="app">
+        <!-- Three.js 画布容器 -->
+        <div id="canvas-container"></div>
+
+        <!-- 摄像头预览 -->
+        <div id="camera-preview" class="camera-preview">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="hand-canvas"></canvas>
+            <div class="camera-label">手势检测</div>
+        </div>
+
+        <!-- 控制面板 -->
+        <div id="control-panel" class="control-panel">
+            <div class="panel-header">
+                <h2>控制面板</h2>
+                <button id="toggle-panel" class="icon-btn" title="收起面板">
+                    <span class="icon">◀</span>
+                </button>
+            </div>
+
+            <div class="panel-content">
+                <!-- 模型选择 -->
+                <div class="control-section">
+                    <h3>粒子模型</h3>
+                    <div class="model-grid">
+                        <button class="model-btn active" data-model="heart" title="爱心">
+                            <span class="model-icon">❤️</span>
+                            <span class="model-name">爱心</span>
+                        </button>
+                        <button class="model-btn" data-model="flower" title="花朵">
+                            <span class="model-icon">🌸</span>
+                            <span class="model-name">花朵</span>
+                        </button>
+                        <button class="model-btn" data-model="saturn" title="土星">
+                            <span class="model-icon">🪐</span>
+                            <span class="model-name">土星</span>
+                        </button>
+                        <button class="model-btn" data-model="buddha" title="佛像">
+                            <span class="model-icon">🧘</span>
+                            <span class="model-name">佛像</span>
+                        </button>
+                        <button class="model-btn" data-model="firework" title="烟花">
+                            <span class="model-icon">🎆</span>
+                            <span class="model-name">烟花</span>
+                        </button>
+                        <button class="model-btn" data-model="star" title="星星">
+                            <span class="model-icon">⭐</span>
+                            <span class="model-name">星星</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 颜色选择 -->
+                <div class="control-section">
+                    <h3>粒子颜色</h3>
+                    <div class="color-controls">
+                        <div class="color-presets">
+                            <button class="color-preset active" data-color="#ff6b6b" style="background: #ff6b6b"></button>
+                            <button class="color-preset" data-color="#4ecdc4" style="background: #4ecdc4"></button>
+                            <button class="color-preset" data-color="#ffe66d" style="background: #ffe66d"></button>
+                            <button class="color-preset" data-color="#95e1d3" style="background: #95e1d3"></button>
+                            <button class="color-preset" data-color="#dda0dd" style="background: #dda0dd"></button>
+                            <button class="color-preset" data-color="#ffffff" style="background: #ffffff"></button>
+                        </div>
+                        <div class="color-picker-wrapper">
+                            <label for="color-picker">自定义:</label>
+                            <input type="color" id="color-picker" value="#ff6b6b">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 手势状态 -->
+                <div class="control-section">
+                    <h3>手势状态</h3>
+                    <div class="gesture-status">
+                        <div class="gesture-indicator">
+                            <span class="indicator-label">左手:</span>
+                            <span id="left-hand-status" class="indicator-value">未检测</span>
+                        </div>
+                        <div class="gesture-indicator">
+                            <span class="indicator-label">右手:</span>
+                            <span id="right-hand-status" class="indicator-value">未检测</span>
+                        </div>
+                        <div class="gesture-indicator">
+                            <span class="indicator-label">缩放:</span>
+                            <span id="scale-value" class="indicator-value">1.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="control-section">
+                    <h3>操作</h3>
+                    <div class="action-buttons">
+                        <button id="fullscreen-btn" class="action-btn">
+                            <span class="btn-icon">⛶</span>
+                            <span>全屏</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 迷你控制栏（面板收起时显示） -->
+        <div id="mini-controls" class="mini-controls hidden">
+            <button id="expand-panel" class="icon-btn" title="展开面板">
+                <span class="icon">▶</span>
+            </button>
+            <button id="mini-fullscreen" class="icon-btn" title="全屏">
+                <span class="icon">⛶</span>
+            </button>
+        </div>
+
+        <!-- Toast 消息容器 -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <!-- 引入依赖库 - 使用更快的 CDN -->
+    <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.min.js"></script>
+
+    <!-- 引入项目模块 -->
+    <script src="js/utils/toast.js"></script>
+    <script src="js/models/particles.js"></script>
+    <script src="js/core/scene.js"></script>
+    <script src="js/core/handDetection.js"></script>
+    <script src="js/core/controls.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
